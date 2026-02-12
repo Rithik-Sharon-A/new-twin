@@ -31,6 +31,23 @@ This is my **Career Digital Twin** - an AI chatbot that knows everything about m
 
 ---
 
+## Build from scratch (download & run)
+
+1. **Install dependencies**
+   ```bash
+   pip install -r requirements.txt
+   ```
+   Or on Windows: run `setup.bat` (installs packages and creates `env.local` from `.env.example` if missing).
+
+2. **Configure API key**
+   - Copy `.env.example` to `env.local` (or `.env`) and set `OPENROUTER_API_KEY`. Get a key at [openrouter.ai/keys](https://openrouter.ai/keys).
+
+3. **Run**
+   - **FastAPI (website backend):** `python app.py` or `start.bat` → then open `index.html` in a browser.
+   - **Gradio UI:** `python gradio_app.py`.
+
+---
+
 ## Quick Start
 
 ### Option 1: With AI (Recommended)
@@ -59,6 +76,27 @@ This is my **Career Digital Twin** - an AI chatbot that knows everything about m
  Open index.html in your browser
  ```
  The chatbot will use smart keyword-based responses. Still helpful!
+
+### Primary setup (Python backend – notebook-style)
+
+The app uses **me/summary.txt** and **me/linkedin.pdf** to build the AI persona (career digital twin). OpenRouter with **gpt-4o-mini** is the default model.
+
+1. **Environment**
+   - Create `env.local` (or `.env`) in the project root with:
+   ```env
+   OPENROUTER_API_KEY=your-key-here
+   ```
+   - Optional: `OPENROUTER_MODEL=openai/gpt-4o-mini`
+
+2. **Profile data (optional but recommended)**
+   - Create folder `me/`
+   - Add `me/summary.txt` – short summary of your background
+   - Add `me/linkedin.pdf` – exported LinkedIn profile PDF  
+   If these are missing, the app falls back to the built-in knowledge base.
+
+3. **Run the app**
+   - **Gradio UI (primary):** `python gradio_app.py` – opens the chat in your browser.
+   - **FastAPI + website:** `python app.py` then open `index.html`; the site uses the same prompt and history.
 
 ---
 
@@ -147,6 +185,14 @@ Edit `styles.css`:
 ## Deployment
 
 ### GitHub Pages
+### Render (recommended – one URL for site + API)
+1. Push the repo to GitHub.
+2. In [Render](https://render.com), New → Web Service, connect the repo.
+3. Use existing `render.yaml` (or set **Build**: `pip install -r requirements.txt`, **Start**: `uvicorn app:app --host 0.0.0.0 --port $PORT`).
+4. In Render **Environment**, add `OPENROUTER_API_KEY` (and optionally `OPENROUTER_MODEL`).
+5. Deploy. Your app and chat UI are at the same URL (e.g. `https://career-digital-twin-api.onrender.com`). Use **Health Check Path**: `/api/health` in Render if you want.
+
+### GitHub Pages (frontend only; needs API elsewhere)
 1. Push to GitHub
 2. Enable GitHub Pages in settings
 3. Select `main` branch

@@ -1,5 +1,6 @@
 # API Configuration (contains sensitive keys)
 .env
+env.local
 
 # Python
 __pycache__/

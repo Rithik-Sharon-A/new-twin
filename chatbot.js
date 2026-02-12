@@ -1,5 +1,6 @@
 // Career Digital Twin - Chatbot Logic
-// NOTE: Frontend connects to Python Flask backend on http://localhost:5000
+// NOTE: Frontend connects to FastAPI backend on http://localhost:5000
+// Sends conversation history for notebook-style context (gpt-4o-mini).
 
 // DOM Elements
 const messagesContainer = document.getElementById('messages');
@@ -8,6 +9,9 @@ const sendBtn = document.getElementById('send-btn');
 const typingIndicator = document.getElementById('typing-indicator');
 const quickQuestionsContainer = document.getElementById('quick-questions');
 const initialTime = document.getElementById('initial-time');
+
+// Conversation history for API (list of { role, content })
+let chatHistory = [];
 
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
@@ -54,6 +58,8 @@ async function handleSendMessage() {
 
  try {
  const response = await getAIResponse(message);
+ chatHistory.push({ role: 'user', content: message });
+ chatHistory.push({ role: 'assistant', content: response });
  addMessage(response, 'bot');
  } catch (error) {
  console.error('Error:', error);
@@ -68,69 +74,25 @@ async function handleSendMessage() {
  }
 }
 
-// Get AI response from Python Flask backend
+// Use relative URL when served from same host (deployed); localhost when opening file://
+const API_BASE = window.location.protocol === 'file:' ? 'http://localhost:5000' : '';
+
 async function getAIResponse(userMessage) {
- try {
- const response = await fetch('http://localhost:5000/api/chat', {
- method: 'POST',
- headers: {
- 'Content-Type': 'application/json'
- },
- body: JSON.stringify({
- message: userMessage
- })
- });
-
- if (!response.ok) {
- throw new Error(`API Error: ${response.status}`);
- }
-
- const data = await response.json();
- return data.response;
- } catch (error) {
- console.error('Python API Error:', error);
- return getFallbackResponse(userMessage);
- }
-}
-
-// Fallback responses when API is unavailable
-function getFallbackResponse(message) {
- const msg = message.toLowerCase();
-
- if (msg.includes('skill') || msg.includes('technology') || msg.includes('tech stack')) {
- return "Rithik is a MERN Stack Developer specializing in React, Node.js, Express, and MongoDB. He also has expertise in Agentic AI and OpenAI APIs, combining full-stack development with cutting-edge AI integration!";
- }
-
- if (msg.includes('project')) {
- return "Rithik has built several exciting projects including a modern Portfolio Website, this Career Digital Twin using AI, and various AI-powered applications. Check out his GitHub at github.com/Rithik-Sharon-A to see more!";
- }
-
- if (msg.includes('ai') || msg.includes('artificial intelligence') || msg.includes('openai')) {
- return "Rithik specializes in Agentic AI and OpenAI APIs! He uses these technologies to automate complex workflows, build intelligent chatbots, and create AI-powered web applications that enhance user experiences.";
- }
-
- if (msg.includes('experience') || msg.includes('work') || msg.includes('background')) {
- return "Rithik is a MERN Stack Developer with strong expertise in building scalable, responsive web applications. He specializes in integrating Agentic AI and OpenAI APIs to create intelligent, automated solutions.";
- }
-
- if (msg.includes('contact') || msg.includes('email') || msg.includes('reach') || msg.includes('hire')) {
- return "You can reach Rithik at rithiksharon.a@gmail.com (he usually responds within 24-48 hours) or connect on LinkedIn at linkedin.com/in/rithik-sharon/. He's open to full-time opportunities and freelance projects!";
- }
-
- if (msg.includes('available') || msg.includes('looking for work')) {
- return "Yes! Rithik is open to exciting opportunities including full-time positions, freelance projects, and collaborations. Feel free to reach out at rithiksharon.a@gmail.com to discuss opportunities.";
- }
-
- if (msg.includes('resume') || msg.includes('cv')) {
- return "You can download Rithik's resume from his portfolio website. It contains detailed information about his education, experience, skills, and projects. Visit his portfolio or email him directly at rithiksharon.a@gmail.com!";
- }
-
- if (msg.includes('github') || msg.includes('code')) {
- return "Check out Rithik's GitHub at github.com/Rithik-Sharon-A to see his projects and code. He has several full-stack MERN applications and AI-powered projects showcased there!";
- }
-
- // Default response
- return "That's a great question! I'm Rithik's Digital Twin powered by AI. Feel free to ask me about his skills, projects, experience with AI, or how to contact him. What would you like to know?";
+  try {
+    const response = await fetch(`${API_BASE}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: userMessage, history: chatHistory })
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      return data.response || data.detail || `Error ${response.status}. Check console.`;
+    }
+    return data.response;
+  } catch (error) {
+    console.error('Backend error:', error);
+    return "Can't reach the server. Start the backend with: python app.py (or start.bat), then refresh.";
+  }
 }
 
 // Add message to chat
@@ -170,8 +132,7 @@ function getCurrentTime() {
 
 // Console info
 console.log('%cBOT Career Digital Twin Loaded', 'color: #7c3aed; font-size: 16px; font-weight: bold');
-console.log(' Python Backend: Make sure Flask server is running on http://localhost:5000');
-console.log(' To start: Run start.bat or python app.py');
-console.log(' Configure OpenRouter API key in .env file');
+console.log(' Backend: Run start.bat or python app.py (FastAPI on http://localhost:5000)');
+console.log(' Configure OPENROUTER_API_KEY in env.local or .env');
 console.log('Without the backend running, the chatbot will use smart fallback responses.');
 
